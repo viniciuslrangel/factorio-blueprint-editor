@@ -2,24 +2,29 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "blueprintSchema.json",
     "type": "object",
-    "additionalProperties": false,
     "properties": {
-        "blueprint": { "$ref": "blueprintSchema.json#/definitions/blueprint" },
-        "blueprint_book": { "$ref": "blueprintSchema.json#/definitions/blueprint_book" }
+        "blueprint": {
+            "$ref": "blueprintSchema.json#/definitions/blueprint"
+        },
+        "blueprint_book": {
+            "$ref": "blueprintSchema.json#/definitions/blueprint_book"
+        }
     },
     "definitions": {
         "position": {
             "type": "object",
             "required": ["x", "y"],
-            "additionalProperties": false,
             "properties": {
-                "x": { "type": "number" },
-                "y": { "type": "number" }
+                "x": {
+                    "type": "number"
+                },
+                "y": {
+                    "type": "number"
+                }
             }
         },
         "signal": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "name": {
                     "type": "string",
@@ -27,7 +32,10 @@
                 },
                 "type": {
                     "type": "string",
-                    "enum": ["item", "virtual", "fluid", "recipe", "entity"]
+                    "$comment": "item (default), fluid, virtual, entity, recipe, space-location, asteroid-chunk or quality"
+                },
+                "quality": {
+                    "type": "string"
                 }
             }
         },
@@ -42,7 +50,6 @@
         "BlueprintItemIDAndQualityIDPair": {
             "type": "object",
             "required": ["name"],
-            "additionalProperties": false,
             "properties": {
                 "name": {
                     "type": "string",
@@ -56,18 +63,20 @@
         "InventoryPosition": {
             "type": "object",
             "required": ["inventory", "stack"],
-            "additionalProperties": false,
             "properties": {
                 "inventory": {
                     "type": "integer"
                 },
-                "stack": { "type": "integer" },
-                "count": { "type": "integer" }
+                "stack": {
+                    "type": "integer"
+                },
+                "count": {
+                    "type": "integer"
+                }
             }
         },
         "ItemInventoryPositions": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "in_inventory": {
                     "type": "array",
@@ -83,7 +92,6 @@
         "BlueprintInsertPlan": {
             "type": "object",
             "required": ["id", "items"],
-            "additionalProperties": false,
             "properties": {
                 "id": {
                     "$ref": "blueprintSchema.json#/definitions/BlueprintItemIDAndQualityIDPair"
@@ -96,7 +104,6 @@
         "LogisticFilter": {
             "type": "object",
             "required": ["index", "count"],
-            "additionalProperties": false,
             "properties": {
                 "index": {
                     "type": "integer"
@@ -107,7 +114,7 @@
                 },
                 "type": {
                     "type": "string",
-                    "enum": ["item", "virtual", "fluid", "recipe", "entity"]
+                    "$comment": "item (default), fluid, virtual, entity, recipe, space-location, asteroid-chunk or quality"
                 },
                 "quality": {
                     "type": "string"
@@ -132,7 +139,6 @@
         "LogisticSection": {
             "type": "object",
             "required": ["index"],
-            "additionalProperties": false,
             "properties": {
                 "index": {
                     "type": "integer"
@@ -156,7 +162,6 @@
         },
         "LogisticSections": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "sections": {
                     "type": "array",
@@ -174,7 +179,6 @@
         },
         "SlotFilter": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "index": {
                     "type": "integer"
@@ -190,7 +194,6 @@
         },
         "CircuitNetworkSelection": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "red": {
                     "type": "boolean"
@@ -202,7 +205,6 @@
         },
         "DeciderCombinatorCondition": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "first_signal": {
                     "$ref": "blueprintSchema.json#/definitions/signal"
@@ -216,7 +218,9 @@
                 "second_signal_networks": {
                     "$ref": "blueprintSchema.json#/definitions/CircuitNetworkSelection"
                 },
-                "constant": { "type": "integer" },
+                "constant": {
+                    "type": "integer"
+                },
                 "comparator": {
                     "$ref": "blueprintSchema.json#/definitions/ComparatorString"
                 },
@@ -227,7 +231,6 @@
         },
         "DeciderCombinatorOutput": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "signal": {
                     "$ref": "blueprintSchema.json#/definitions/signal"
@@ -235,7 +238,9 @@
                 "copy_count_from_input": {
                     "type": "boolean"
                 },
-                "constant": { "type": "integer" },
+                "constant": {
+                    "type": "integer"
+                },
                 "networks": {
                     "$ref": "blueprintSchema.json#/definitions/CircuitNetworkSelection"
                 }
@@ -246,40 +251,54 @@
             "items": {
                 "type": "object",
                 "required": ["entity_id"],
-                "additionalProperties": false,
                 "properties": {
-                    "entity_id": { "type": "integer" },
-                    "circuit_id": { "type": "integer" },
-                    "wire_id": { "type": "integer" }
+                    "entity_id": {
+                        "type": "integer"
+                    },
+                    "circuit_id": {
+                        "type": "integer"
+                    },
+                    "wire_id": {
+                        "type": "integer"
+                    }
                 }
             }
         },
         "connSide": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
-                "red": { "$ref": "blueprintSchema.json#/definitions/wireColor" },
-                "green": { "$ref": "blueprintSchema.json#/definitions/wireColor" }
+                "red": {
+                    "$ref": "blueprintSchema.json#/definitions/wireColor"
+                },
+                "green": {
+                    "$ref": "blueprintSchema.json#/definitions/wireColor"
+                }
             }
         },
         "condition": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
                 "comparator": {
                     "$ref": "blueprintSchema.json#/definitions/ComparatorString"
                 },
-                "constant": { "type": "integer" },
-                "first_signal": { "$ref": "blueprintSchema.json#/definitions/signal" },
-                "second_signal": { "$ref": "blueprintSchema.json#/definitions/signal" }
+                "constant": {
+                    "type": "integer"
+                },
+                "first_signal": {
+                    "$ref": "blueprintSchema.json#/definitions/signal"
+                },
+                "second_signal": {
+                    "$ref": "blueprintSchema.json#/definitions/signal"
+                }
             }
         },
         "ItemFilter": {
             "type": "object",
             "required": ["index", "name"],
-            "additionalProperties": false,
             "properties": {
-                "index": { "type": "integer" },
+                "index": {
+                    "type": "integer"
+                },
                 "name": {
                     "type": "string",
                     "itemName": true
@@ -294,9 +313,10 @@
         },
         "InventoryWithFilters": {
             "type": "object",
-            "additionalProperties": false,
             "properties": {
-                "bar": { "type": "integer" },
+                "bar": {
+                    "type": "integer"
+                },
                 "filters": {
                     "type": "array",
                     "items": {
@@ -308,7 +328,6 @@
         "SplitterFilter": {
             "type": "object",
             "required": ["name"],
-            "additionalProperties": false,
             "properties": {
                 "name": {
                     "type": "string",
@@ -324,34 +343,41 @@
         },
         "icons": {
             "type": "array",
-            "minItems": 1,
             "maxItems": 4,
             "items": {
                 "type": "object",
                 "required": ["index", "signal"],
-                "additionalProperties": false,
                 "properties": {
                     "index": {
                         "type": "integer",
                         "enum": [1, 2, 3, 4]
                     },
-                    "signal": { "$ref": "blueprintSchema.json#/definitions/signal" }
+                    "signal": {
+                        "$ref": "blueprintSchema.json#/definitions/signal"
+                    }
                 }
             }
         },
         "blueprint": {
             "type": "object",
-            "required": ["version", "item", "icons"],
-            "additionalProperties": false,
+            "required": ["version", "item"],
             "properties": {
-                "version": { "type": "integer" },
+                "version": {
+                    "type": "integer"
+                },
                 "item": {
                     "type": "string",
                     "const": "blueprint"
                 },
-                "label": { "type": "string" },
-                "description": { "type": "string" },
-                "absolute-snapping": { "type": "boolean" },
+                "label": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "absolute-snapping": {
+                    "type": "boolean"
+                },
                 "snap-to-grid": {
                     "$ref": "blueprintSchema.json#/definitions/position"
                 },
@@ -369,61 +395,27 @@
                         }
                     }
                 },
-                "icons": { "$ref": "blueprintSchema.json#/definitions/icons" },
+                "icons": {
+                    "$ref": "blueprintSchema.json#/definitions/icons"
+                },
                 "schedules": {
                     "type": "array",
                     "items": {
-                        "type": "object",
-                        "required": ["locomotives", "schedule"],
-                        "additionalProperties": false,
-                        "properties": {
-                            "locomotives": {
-                                "type": "array",
-                                "items": { "type": "integer" }
-                            },
-                            "schedule": {
-                                "type": "array",
-                                "items": {
-                                    "type": "object",
-                                    "required": ["station", "wait_conditions"],
-                                    "additionalProperties": false,
-                                    "properties": {
-                                        "station": { "type": "string" },
-                                        "wait_conditions": {
-                                            "type": "array",
-                                            "items": {
-                                                "type": "object",
-                                                "required": ["compare_type", "type"],
-                                                "additionalProperties": false,
-                                                "properties": {
-                                                    "compare_type": {
-                                                        "$ref": "blueprintSchema.json#/definitions/CompareType"
-                                                    },
-                                                    "type": {
-                                                        "type": "string",
-                                                        "enum": [
-                                                            "time",
-                                                            "inactivity",
-                                                            "full",
-                                                            "empty",
-                                                            "item-count",
-                                                            "fluid-count",
-                                                            "circuit",
-                                                            "passenger-present",
-                                                            "passenger-not-present"
-                                                        ]
-                                                    },
-                                                    "ticks": { "type": "integer" },
-                                                    "condition": {
-                                                        "$ref": "blueprintSchema.json#/definitions/condition"
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        "$ref": "blueprintSchema.json#/definitions/Schedule"
+                    }
+                },
+                "stock_connections": {
+                    "type": "array",
+                    "$comment": "rolling stock couplings (2.0)",
+                    "items": {
+                        "$ref": "blueprintSchema.json#/definitions/StockConnection"
+                    }
+                },
+                "parameters": {
+                    "type": "array",
+                    "$comment": "parametrised blueprint parameters (2.0)",
+                    "items": {
+                        "$ref": "blueprintSchema.json#/definitions/BlueprintParameter"
                     }
                 },
                 "entities": {
@@ -431,14 +423,17 @@
                     "items": {
                         "type": "object",
                         "required": ["entity_number", "name", "position"],
-                        "additionalProperties": true,
                         "properties": {
-                            "entity_number": { "type": "integer" },
+                            "entity_number": {
+                                "type": "integer"
+                            },
                             "name": {
                                 "type": "string",
                                 "entityName": true
                             },
-                            "position": { "$ref": "blueprintSchema.json#/definitions/position" },
+                            "position": {
+                                "$ref": "blueprintSchema.json#/definitions/position"
+                            },
                             "direction": {
                                 "type": "integer",
                                 "enum": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
@@ -457,6 +452,18 @@
                             "recipe_quality": {
                                 "type": "string"
                             },
+                            "quality": {
+                                "type": "string"
+                            },
+                            "mirror": {
+                                "type": "boolean"
+                            },
+                            "player_description": {
+                                "type": "string"
+                            },
+                            "tags": {
+                                "type": "object"
+                            },
                             "bar": {
                                 "type": "integer",
                                 "$comment": "inventory size limitation, only present if entity has inventory_size"
@@ -469,7 +476,9 @@
                                             "itemName": true
                                         },
                                         "patternProperties": {
-                                            ".*": { "type": "integer" }
+                                            ".*": {
+                                                "type": "integer"
+                                            }
                                         },
                                         "$comment": "object, keys are item names and value nr of items, only present if entity is locomotive or has module_specification, for the locomotive it represents fuel and for an entity with module_specification it represents modules"
                                     },
@@ -481,7 +490,6 @@
                                     }
                                 ]
                             },
-
                             "input_priority": {
                                 "type": "string",
                                 "enum": ["left", "right"],
@@ -504,7 +512,6 @@
                                     }
                                 ]
                             },
-
                             "station": {
                                 "type": "string",
                                 "$comment": "train stop station name, only present if entity is train-stop"
@@ -513,16 +520,27 @@
                                 "type": "integer",
                                 "$comment": "trains limit, only present if entity is train-stop"
                             },
+                            "priority": {
+                                "type": "integer",
+                                "$comment": "train stop priority (2.0)"
+                            },
                             "color": {
                                 "type": "object",
                                 "required": ["r", "g", "b", "a"],
-                                "additionalProperties": false,
                                 "$comment": "only present if entity is locomotive, train-stop or lamp",
                                 "properties": {
-                                    "r": { "type": "number" },
-                                    "g": { "type": "number" },
-                                    "b": { "type": "number" },
-                                    "a": { "type": "number" }
+                                    "r": {
+                                        "type": "number"
+                                    },
+                                    "g": {
+                                        "type": "number"
+                                    },
+                                    "b": {
+                                        "type": "number"
+                                    },
+                                    "a": {
+                                        "type": "number"
+                                    }
                                 }
                             },
                             "always_on": {
@@ -533,11 +551,25 @@
                                 "type": "number",
                                 "$comment": "only present if entity is locomotive, cargo_wagon or fluid_wagon"
                             },
-                            "inventory": {
-                                "$ref": "blueprintSchema.json#/definitions/InventoryWithFilters",
-                                "$comment": "only present if entity is cargo_wagon"
+                            "enable_logistics_while_moving": {
+                                "type": "boolean",
+                                "$comment": "only present if entity is rolling stock"
                             },
-
+                            "copy_color_from_train_stop": {
+                                "type": "boolean",
+                                "$comment": "only present if entity is locomotive or wagon"
+                            },
+                            "inventory": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "blueprintSchema.json#/definitions/InventoryWithFilters"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ],
+                                "$comment": "cargo-wagon filters/bar; 2.0 writes null on locomotives/fluid wagons"
+                            },
                             "switch_state": {
                                 "type": "boolean",
                                 "$comment": "only present if entity is power-switch"
@@ -570,7 +602,9 @@
                             "filters": {
                                 "type": "array",
                                 "$comment": "only present if entity is of type container, infinity-container, logistic-container, inserter or loader",
-                                "items": { "$ref": "blueprintSchema.json#/definitions/ItemFilter" }
+                                "items": {
+                                    "$ref": "blueprintSchema.json#/definitions/ItemFilter"
+                                }
                             },
                             "request_filters": {
                                 "oneOf": [
@@ -580,14 +614,17 @@
                                         "items": {
                                             "type": "object",
                                             "required": ["index", "name"],
-                                            "additionalProperties": false,
                                             "properties": {
-                                                "index": { "type": "integer" },
+                                                "index": {
+                                                    "type": "integer"
+                                                },
                                                 "name": {
                                                     "type": "string",
                                                     "itemName": true
                                                 },
-                                                "count": { "type": "integer" }
+                                                "count": {
+                                                    "type": "integer"
+                                                }
                                             }
                                         }
                                     },
@@ -600,39 +637,49 @@
                                 "type": "boolean",
                                 "$comment": "only present if entity is requester-chest"
                             },
-
                             "alert_parameters": {
                                 "type": "object",
                                 "$comment": "only present if entity is programmable-speaker",
-                                "additionalProperties": false,
                                 "properties": {
-                                    "alert_message": { "type": "string" },
+                                    "alert_message": {
+                                        "type": "string"
+                                    },
                                     "icon_signal_id": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-                                    "show_alert": { "type": "boolean" },
-                                    "show_on_map": { "type": "boolean" }
+                                    "show_alert": {
+                                        "type": "boolean"
+                                    },
+                                    "show_on_map": {
+                                        "type": "boolean"
+                                    }
                                 }
                             },
                             "parameters": {
                                 "type": "object",
                                 "$comment": "only present if entity is programmable-speaker",
-                                "additionalProperties": false,
                                 "properties": {
-                                    "playback_volume": { "type": "number" },
-                                    "playback_globally": { "type": "boolean" },
+                                    "playback_volume": {
+                                        "type": "number"
+                                    },
+                                    "playback_globally": {
+                                        "type": "boolean"
+                                    },
                                     "playback_mode": {
                                         "type": "string",
                                         "enum": ["global", "surface", "local"]
                                     },
-                                    "volume_controlled_by_signal": { "type": "boolean" },
+                                    "volume_controlled_by_signal": {
+                                        "type": "boolean"
+                                    },
                                     "volume_signal_id": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-                                    "allow_polyphony": { "type": "boolean" }
+                                    "allow_polyphony": {
+                                        "type": "boolean"
+                                    }
                                 }
                             },
-
                             "buffer_size": {
                                 "type": "number",
                                 "$comment": "only present if entity is electric_energy_interface"
@@ -645,7 +692,6 @@
                                 "type": "number",
                                 "$comment": "only present if entity is electric_energy_interface"
                             },
-
                             "mode": {
                                 "$ref": "blueprintSchema.json#/definitions/InfinityMode",
                                 "$comment": "only present if entity is heat_interface"
@@ -654,7 +700,6 @@
                                 "type": "number",
                                 "$comment": "only present if entity is heat_interface"
                             },
-
                             "priority-list": {
                                 "type": "array",
                                 "items": {
@@ -667,69 +712,95 @@
                             "artillery_auto_targeting": {
                                 "type": "boolean"
                             },
-
-                            "text": { "type": "string" },
-                            "icon": { "$ref": "blueprintSchema.json#/definitions/signal" },
-                            "always_show": { "type": "boolean" },
-                            "show_in_chart": { "type": "boolean" },
-
+                            "text": {
+                                "type": "string"
+                            },
+                            "icon": {
+                                "$ref": "blueprintSchema.json#/definitions/signal"
+                            },
+                            "always_show": {
+                                "type": "boolean"
+                            },
+                            "show_in_chart": {
+                                "type": "boolean"
+                            },
                             "infinity_settings": {
                                 "type": "object",
                                 "$comment": "only present if entity is infinity_chest or infinity_pipe",
-                                "additionalProperties": false,
                                 "properties": {
-                                    "name": { "type": "string", "fluidName": true },
+                                    "name": {
+                                        "type": "string",
+                                        "fluidName": true
+                                    },
                                     "mode": {
                                         "$ref": "blueprintSchema.json#/definitions/InfinityMode"
                                     },
-                                    "percentage": { "type": "number" },
-                                    "temperature": { "type": "number" },
+                                    "percentage": {
+                                        "type": "number"
+                                    },
+                                    "temperature": {
+                                        "type": "number"
+                                    },
                                     "filters": {
                                         "type": "array",
                                         "items": {
                                             "type": "object",
                                             "required": ["name", "index"],
-                                            "additionalProperties": false,
                                             "properties": {
-                                                "name": { "type": "string", "itemName": true },
-                                                "quality": { "type": "string" },
+                                                "name": {
+                                                    "type": "string",
+                                                    "itemName": true
+                                                },
+                                                "quality": {
+                                                    "type": "string"
+                                                },
                                                 "mode": {
                                                     "$ref": "blueprintSchema.json#/definitions/InfinityMode"
                                                 },
-                                                "index": { "type": "integer" },
-                                                "count": { "type": "integer" }
+                                                "index": {
+                                                    "type": "integer"
+                                                },
+                                                "count": {
+                                                    "type": "integer"
+                                                }
                                             }
                                         }
                                     },
-                                    "remove_unfiltered_items": { "type": "boolean" }
+                                    "remove_unfiltered_items": {
+                                        "type": "boolean"
+                                    }
                                 }
                             },
-
                             "neighbours": {
                                 "type": "array",
                                 "$comment": "power pole wire connections",
-                                "items": { "type": "integer" }
+                                "items": {
+                                    "type": "integer"
+                                }
                             },
                             "connections": {
                                 "type": "object",
                                 "$comment": "wire connections",
-                                "additionalProperties": false,
                                 "properties": {
-                                    "1": { "$ref": "blueprintSchema.json#/definitions/connSide" },
-                                    "2": { "$ref": "blueprintSchema.json#/definitions/connSide" },
+                                    "1": {
+                                        "$ref": "blueprintSchema.json#/definitions/connSide"
+                                    },
+                                    "2": {
+                                        "$ref": "blueprintSchema.json#/definitions/connSide"
+                                    },
                                     "Cu0": {
                                         "$ref": "blueprintSchema.json#/definitions/wireColor"
                                     },
-                                    "Cu1": { "$ref": "blueprintSchema.json#/definitions/wireColor" }
+                                    "Cu1": {
+                                        "$ref": "blueprintSchema.json#/definitions/wireColor"
+                                    }
                                 }
                             },
                             "control_behavior": {
                                 "type": "object",
-                                "additionalProperties": true,
                                 "properties": {
                                     "is_on": {
                                         "type": "boolean",
-                                        "enum": [false],
                                         "$comment": "only present if entity is constant-combinator"
                                     },
                                     "filters": {
@@ -738,10 +809,13 @@
                                         "items": {
                                             "type": "object",
                                             "required": ["index", "count", "signal"],
-                                            "additionalProperties": false,
                                             "properties": {
-                                                "index": { "type": "integer" },
-                                                "count": { "type": "integer" },
+                                                "index": {
+                                                    "type": "integer"
+                                                },
+                                                "count": {
+                                                    "type": "integer"
+                                                },
                                                 "signal": {
                                                     "$ref": "blueprintSchema.json#/definitions/signal"
                                                 }
@@ -751,10 +825,8 @@
                                     "sections": {
                                         "$ref": "blueprintSchema.json#/definitions/LogisticSections"
                                     },
-
                                     "use_colors": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity type is lamp"
                                     },
                                     "color_mode": {
@@ -777,10 +849,8 @@
                                         "$ref": "blueprintSchema.json#/definitions/signal",
                                         "$comment": "only present if entity type is lamp"
                                     },
-
                                     "circuit_set_filters": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is of type inserter"
                                     },
                                     "circuit_read_hand_contents": {
@@ -789,12 +859,10 @@
                                     },
                                     "circuit_hand_read_mode": {
                                         "type": "integer",
-                                        "enum": [1],
                                         "$comment": "0 = pulse, 1 = hold, only present if entity is of type inserter and circuit_read_hand_contents is true"
                                     },
                                     "circuit_set_stack_size": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is of type inserter and override_stack_size is not set"
                                     },
                                     "stack_control_input_signal": {
@@ -802,15 +870,12 @@
                                     },
                                     "circuit_contents_read_mode": {
                                         "type": "integer",
-                                        "enum": [0, 1],
                                         "$comment": "0 = pulse, 1 = hold, only present if entity is of type transport-belt and circuit_read_hand_contents is true"
                                     },
-
                                     "circuit_mode_of_operation": {
                                         "type": "integer",
                                         "$comment": "only present if entity is cargo landing pad, buffer-chest or requester-chest"
                                     },
-
                                     "read_logistics": {
                                         "type": "boolean",
                                         "$comment": "only present if entity is roboport"
@@ -837,17 +902,14 @@
                                     "roboport_count_output_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-
                                     "circuit_read_resources": {
                                         "type": "boolean",
                                         "$comment": "only present if entity is of type mining-drill"
                                     },
                                     "circuit_resource_read_mode": {
                                         "type": "integer",
-                                        "enum": [0, 1],
                                         "$comment": "only present if entity is burner-mining-drill or electric-mining-drill and circuit_read_resources is true"
                                     },
-
                                     "circuit_open_gate": {
                                         "type": "boolean",
                                         "$comment": "only present if entity is stone-wall"
@@ -856,20 +918,16 @@
                                         "type": "boolean",
                                         "$comment": "only present if entity is stone-wall"
                                     },
-
                                     "send_to_train": {
                                         "type": "boolean",
-                                        "enum": [false],
                                         "$comment": "only present if entity is train-stop"
                                     },
                                     "read_from_train": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is train-stop"
                                     },
                                     "read_stopped_train": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is train-stop"
                                     },
                                     "train_stopped_signal": {
@@ -877,7 +935,6 @@
                                     },
                                     "set_trains_limit": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is train-stop"
                                     },
                                     "trains_limit_signal": {
@@ -885,13 +942,17 @@
                                     },
                                     "read_trains_count": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is train-stop"
                                     },
                                     "trains_count_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-
+                                    "set_priority": {
+                                        "type": "boolean"
+                                    },
+                                    "priority_signal": {
+                                        "$ref": "blueprintSchema.json#/definitions/signal"
+                                    },
                                     "circuit_close_signal": {
                                         "type": "boolean",
                                         "$comment": "only present if entity is rail-signal"
@@ -912,30 +973,38 @@
                                     "blue_output_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-
                                     "output_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-                                    "read_charge": { "type": "boolean" },
-
+                                    "read_charge": {
+                                        "type": "boolean"
+                                    },
                                     "circuit_parameters": {
                                         "type": "object",
                                         "$comment": "only present if entity is programmable-speaker",
-                                        "additionalProperties": false,
                                         "properties": {
-                                            "instrument_id": { "type": "integer" },
-                                            "note_id": { "type": "integer" },
-                                            "signal_value_is_pitch": { "type": "boolean" },
-                                            "stop_playing_sounds": { "type": "boolean" }
+                                            "instrument_id": {
+                                                "type": "integer"
+                                            },
+                                            "note_id": {
+                                                "type": "integer"
+                                            },
+                                            "signal_value_is_pitch": {
+                                                "type": "boolean"
+                                            },
+                                            "stop_playing_sounds": {
+                                                "type": "boolean"
+                                            }
                                         }
                                     },
                                     "parameters": {
                                         "type": "array",
                                         "items": {
                                             "type": "object",
-                                            "additionalProperties": false,
                                             "properties": {
-                                                "text": { "type": "string" },
+                                                "text": {
+                                                    "type": "string"
+                                                },
                                                 "icon": {
                                                     "$ref": "blueprintSchema.json#/definitions/signal"
                                                 },
@@ -948,13 +1017,16 @@
                                     "decider_conditions": {
                                         "type": "object",
                                         "$comment": "only present if entity is decider-combinator",
-                                        "additionalProperties": false,
                                         "properties": {
                                             "comparator": {
                                                 "$ref": "blueprintSchema.json#/definitions/ComparatorString"
                                             },
-                                            "constant": { "type": "integer" },
-                                            "copy_count_from_input": { "type": "boolean" },
+                                            "constant": {
+                                                "type": "integer"
+                                            },
+                                            "copy_count_from_input": {
+                                                "type": "boolean"
+                                            },
                                             "first_signal": {
                                                 "$ref": "blueprintSchema.json#/definitions/signal"
                                             },
@@ -987,7 +1059,6 @@
                                     "arithmetic_conditions": {
                                         "type": "object",
                                         "$comment": "only present if entity is arithmetic-combinator",
-                                        "additionalProperties": false,
                                         "properties": {
                                             "operation": {
                                                 "type": "string",
@@ -1005,9 +1076,15 @@
                                                     "XOR"
                                                 ]
                                             },
-                                            "constant": { "type": "integer" },
-                                            "first_constant": { "type": "integer" },
-                                            "second_constant": { "type": "integer" },
+                                            "constant": {
+                                                "type": "integer"
+                                            },
+                                            "first_constant": {
+                                                "type": "integer"
+                                            },
+                                            "second_constant": {
+                                                "type": "integer"
+                                            },
                                             "first_signal": {
                                                 "$ref": "blueprintSchema.json#/definitions/signal"
                                             },
@@ -1037,27 +1114,38 @@
                                             "quality-filter"
                                         ]
                                     },
-                                    "select_max": { "type": "boolean" },
+                                    "select_max": {
+                                        "type": "boolean"
+                                    },
                                     "index_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-                                    "index_constant": { "type": "integer" },
+                                    "index_constant": {
+                                        "type": "integer"
+                                    },
                                     "count_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
-                                    "random_update_interval": { "type": "integer" },
-                                    "select_quality_from_signal": { "type": "boolean" },
+                                    "random_update_interval": {
+                                        "type": "integer"
+                                    },
+                                    "select_quality_from_signal": {
+                                        "type": "boolean"
+                                    },
                                     "quality_filter": {
                                         "type": "object",
-                                        "additionalProperties": false,
                                         "properties": {
-                                            "quality": { "type": "string" },
+                                            "quality": {
+                                                "type": "string"
+                                            },
                                             "comparator": {
                                                 "$ref": "blueprintSchema.json#/definitions/ComparatorString"
                                             }
                                         }
                                     },
-                                    "quality_source_static": { "type": "string" },
+                                    "quality_source_static": {
+                                        "type": "string"
+                                    },
                                     "quality_source_signal": {
                                         "$ref": "blueprintSchema.json#/definitions/signal"
                                     },
@@ -1079,7 +1167,6 @@
                                     },
                                     "connect_to_logistic_network": {
                                         "type": "boolean",
-                                        "enum": [true],
                                         "$comment": "only present if entity is pump, offshore-pump, train-stop, small-lamp, power-switch or of type: inserter, transport-belt or mining-drill"
                                     },
                                     "logistic_condition": {
@@ -1095,13 +1182,14 @@
                     "items": {
                         "type": "object",
                         "required": ["name", "position"],
-                        "additionalProperties": false,
                         "properties": {
                             "name": {
                                 "type": "string",
                                 "tileName": false
                             },
-                            "position": { "$ref": "blueprintSchema.json#/definitions/position" }
+                            "position": {
+                                "$ref": "blueprintSchema.json#/definitions/position"
+                            }
                         }
                     }
                 }
@@ -1109,28 +1197,37 @@
         },
         "blueprint_book": {
             "type": "object",
-            "required": ["version", "item", "active_index"],
-            "additionalProperties": false,
+            "required": ["version", "item"],
             "properties": {
-                "version": { "type": "integer" },
+                "version": {
+                    "type": "integer"
+                },
                 "item": {
                     "type": "string",
                     "const": "blueprint-book"
                 },
-                "label": { "type": "string" },
-                "description": { "type": "string" },
-                "icons": { "$ref": "blueprintSchema.json#/definitions/icons" },
-                "active_index": { "type": "integer" },
+                "label": {
+                    "type": "string"
+                },
+                "description": {
+                    "type": "string"
+                },
+                "icons": {
+                    "$ref": "blueprintSchema.json#/definitions/icons"
+                },
+                "active_index": {
+                    "type": "integer"
+                },
                 "blueprints": {
                     "type": "array",
-                    "minItems": 1,
                     "maxItems": 1000,
                     "items": {
                         "type": "object",
                         "required": ["index"],
-                        "additionalProperties": false,
                         "properties": {
-                            "index": { "type": "integer" },
+                            "index": {
+                                "type": "integer"
+                            },
                             "blueprint": {
                                 "$ref": "blueprintSchema.json#/definitions/blueprint"
                             },
@@ -1153,6 +1250,186 @@
         },
         "deconstruction_planner": {
             "type": "object"
+        },
+        "WaitCondition": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "$comment": "time, inactivity, full, empty, not_empty, item_count, fluid_count, circuit, robots_inactive, passenger_present, passenger_not_present, fuel_item_count_all, fuel_item_count_any, fuel_full, destination_full_or_no_path, request_satisfied, request_not_satisfied, all_requests_satisfied, any_request_not_satisfied, any_request_zero, any_planet_import_zero, specific_destination_full, specific_destination_not_full, at_station, not_at_station, damage_taken (1.x used hyphens / some other names)"
+                },
+                "compare_type": {
+                    "$ref": "blueprintSchema.json#/definitions/CompareType"
+                },
+                "ticks": {
+                    "type": "integer"
+                },
+                "condition": {
+                    "$ref": "blueprintSchema.json#/definitions/condition"
+                },
+                "station": {
+                    "type": "string",
+                    "$comment": "specific_destination_* / at_station / not_at_station"
+                },
+                "damage": {
+                    "type": "integer",
+                    "$comment": "damage_taken"
+                }
+            }
+        },
+        "ScheduleRecord": {
+            "type": "object",
+            "properties": {
+                "station": {
+                    "type": "string"
+                },
+                "rail": {
+                    "$ref": "blueprintSchema.json#/definitions/position",
+                    "$comment": "temporary stop"
+                },
+                "rail_direction": {
+                    "type": "integer"
+                },
+                "temporary": {
+                    "type": "boolean"
+                },
+                "created_by_interrupt": {
+                    "type": "boolean"
+                },
+                "allows_unloading": {
+                    "type": "boolean"
+                },
+                "wait_conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "blueprintSchema.json#/definitions/WaitCondition"
+                    }
+                }
+            }
+        },
+        "ScheduleInterrupt": {
+            "type": "object",
+            "properties": {
+                "name": {
+                    "type": "string"
+                },
+                "conditions": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "blueprintSchema.json#/definitions/WaitCondition"
+                    }
+                },
+                "targets": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "blueprintSchema.json#/definitions/ScheduleRecord"
+                    }
+                },
+                "inside_interrupt": {
+                    "type": "boolean"
+                }
+            }
+        },
+        "Schedule": {
+            "type": "object",
+            "required": ["locomotives", "schedule"],
+            "properties": {
+                "locomotives": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                },
+                "schedule": {
+                    "anyOf": [
+                        {
+                            "type": "object",
+                            "$comment": "2.0 format",
+                            "properties": {
+                                "records": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "blueprintSchema.json#/definitions/ScheduleRecord"
+                                    }
+                                },
+                                "interrupts": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "blueprintSchema.json#/definitions/ScheduleInterrupt"
+                                    }
+                                },
+                                "group": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        {
+                            "type": "array",
+                            "$comment": "pre 2.0 format (list of records)",
+                            "items": {
+                                "$ref": "blueprintSchema.json#/definitions/ScheduleRecord"
+                            }
+                        }
+                    ]
+                }
+            }
+        },
+        "StockConnection": {
+            "type": "object",
+            "required": ["stock"],
+            "properties": {
+                "stock": {
+                    "type": "integer"
+                },
+                "front": {
+                    "type": "integer"
+                },
+                "back": {
+                    "type": "integer"
+                }
+            }
+        },
+        "BlueprintParameter": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+                "type": {
+                    "type": "string",
+                    "$comment": "id or number"
+                },
+                "name": {
+                    "type": "string"
+                },
+                "id": {
+                    "type": "string"
+                },
+                "number": {
+                    "type": "string"
+                },
+                "variable": {
+                    "type": "string"
+                },
+                "formula": {
+                    "type": "string"
+                },
+                "dependent": {
+                    "type": "boolean"
+                },
+                "not-parametrised": {
+                    "type": "boolean"
+                },
+                "quality-condition": {
+                    "type": "object"
+                },
+                "ingredient-of": {
+                    "type": "string"
+                },
+                "product-of": {
+                    "type": "string"
+                }
+            }
         }
-    }
+    },
+    "$comment": "Factorio 2.0 blueprint string schema. Unknown properties are always allowed (no additionalProperties: false) so that newer fields never block loading; unknown data is kept and written back on export. The custom name keywords (entityName, itemName, ...) never fail validation: they only collect unknown names so a warning can be shown."
 }

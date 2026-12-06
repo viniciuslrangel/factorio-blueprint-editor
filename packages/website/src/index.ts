@@ -78,11 +78,13 @@ const params = window.location.search.slice(1).split('&')
 let bpSource: string
 let bpIndex = 0
 for (const p of params) {
-    if (p.includes('source')) {
-        bpSource = p.split('=')[1]
+    // everything after the first '=' (base64 blueprint strings can end with '=' padding)
+    const value = p.slice(p.indexOf('=') + 1)
+    if (p.startsWith('source=')) {
+        bpSource = value
     }
-    if (p.includes('index')) {
-        bpIndex = Number(p.split('=')[1])
+    if (p.startsWith('index=')) {
+        bpIndex = Number(value)
     }
 }
 
@@ -139,6 +141,13 @@ async function loadBp(bpOrBook: Blueprint | Book): Promise<void> {
     const bpIsEmpty = bpOrBook instanceof Blueprint && bpOrBook.isEmpty()
     if (!bpIsEmpty) {
         createToast({ text: 'Blueprint string loaded successfully', type: 'success' })
+    }
+
+    const warnings = [...bpOrBook.importWarnings, ...(book ? bp.importWarnings : [])]
+    for (const text of new Set(warnings)) {
+        // the text contains names from the blueprint string, toasts render html
+        const escaped = text.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+        createToast({ text: escaped, type: 'warning', timeout: 10000 })
     }
 }
 

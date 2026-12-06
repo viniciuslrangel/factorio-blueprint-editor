@@ -2,15 +2,19 @@ import EventEmitter from 'eventemitter3'
 import { Sprite, Texture } from 'pixi.js'
 import {
     BlueprintInsertPlan,
+    BlueprintWire,
     IBlueprint,
+    IBlueprintParameter,
     IEntity,
     InventoryPosition,
     IPoint,
     ISchedule,
+    IScheduleRecord,
+    IStockConnection,
     LogisticFilter,
     LogisticSection,
     LogisticSections,
-    SignalType,
+    ISignal,
 } from '../types'
 import G from '../common/globals'
 import util from '../common/util'
@@ -22,6 +26,7 @@ import * as generators from './generators'
 import { IVisualization } from './generators'
 import { History } from './History'
 import { Tile } from './Tile'
+import { isRollingStock } from './trainSchedule'
 
 export interface IOilOutpostSettings extends Record<string, string | boolean | number> {
     DEBUG: boolean
@@ -84,6 +89,43 @@ class OurMap<K, V> extends Map<K, V> {
     }
 }
 
+/** Top level blueprint keys that are handled by the Blueprint class */
+const KNOWN_BLUEPRINT_KEYS = new Set<string>([
+    'version',
+    'item',
+    'icons',
+    'label',
+    'description',
+    'entities',
+    'tiles',
+    'wires',
+    'schedules',
+    'stock_connections',
+    'parameters',
+    'absolute-snapping',
+    'snap-to-grid',
+    'position-relative-to-grid',
+])
+
+function deepFreeze<T>(obj: T): T {
+    if (obj && typeof obj === 'object' && !Object.isFrozen(obj)) {
+        Object.freeze(obj)
+        for (const v of Object.values(obj)) deepFreeze(v)
+    }
+    return obj
+}
+
+/** Pre 2.0 schedules were a plain list of records, 2.0 wraps them in `{ records }` */
+function migrateSchedule(schedule: ISchedule): ISchedule {
+    if (Array.isArray(schedule.schedule)) {
+        return {
+            ...schedule,
+            schedule: { records: schedule.schedule as readonly IScheduleRecord[] },
+        }
+    }
+    return schedule
+}
+
 interface IEntityData extends Omit<IEntity, 'entity_number'> {
     entity_number?: number
 }
@@ -97,19 +139,42 @@ export interface BlueprintEvents {
 /** Blueprint base class */
 class Blueprint extends EventEmitter<BlueprintEvents> {
     public name = 'Blueprint'
-    private readonly icons = new Map<1 | 2 | 3 | 4, string>()
+    /** blueprint icons, kept as the original signals so their type/quality survive export */
+    private readonly icons = new Map<1 | 2 | 3 | 4, ISignal>()
     public readonly wireConnections = new WireConnections(this)
     public readonly entityPositionGrid = new PositionGrid(this)
     public readonly entities = new OurMap<number, Entity>()
     public readonly tiles = new OurMap<string, Tile>()
     public readonly history = new History()
 
+    /** whether the imported blueprint had a label (don't add the default one on export) */
+    private readonly m_hasLabel: boolean = false
+
     // unused blueprint properties
     private readonly description?: string
-    private readonly schedules?: ISchedule[]
     private readonly absolute_snapping?: boolean
     private readonly snap_to_grid?: IPoint
     private readonly position_relative_to_grid?: IPoint
+
+    /** Train schedules (read-only for now, kept verbatim and written back on export) */
+    private readonly m_schedules?: readonly ISchedule[]
+    /** Rolling stock couplings (2.0) */
+    private readonly m_stockConnections?: readonly IStockConnection[]
+    /** Blueprint parametrisation (2.0) */
+    private readonly m_parameters?: readonly IBlueprintParameter[]
+    /** Version of the imported blueprint string */
+    private readonly m_version?: number
+    /**
+     * Entities that are not in the factorio data (modded / newer game version). They are not
+     * rendered but are kept (with their position already offset) and exported unchanged.
+     */
+    private readonly m_unknownEntities: IEntity[] = []
+    /** 2.0 wires that FBE can't represent (e.g. connected to unknown entities), kept verbatim */
+    private readonly m_unknownWires: BlueprintWire[] = []
+    /** Top level blueprint keys that FBE doesn't know about, kept verbatim */
+    private readonly m_unknownData: Readonly<Record<string, unknown>> = {}
+    /** Non fatal problems found while importing (unknown entities, names, ...) */
+    public readonly importWarnings: string[] = []
 
     private m_nextEntityNumber = 1
 
@@ -117,14 +182,19 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
         super()
 
         if (data) {
+            this.m_unknownData = Object.fromEntries(
+                Object.entries(data).filter(([k]) => !KNOWN_BLUEPRINT_KEYS.has(k))
+            )
+
             if (data.label) {
                 this.name = data.label
             }
+            this.m_hasLabel = data.label !== undefined
 
             if (data.icons) {
                 for (const icon of data.icons) {
-                    if (!icon.signal.name) continue
-                    this.icons.set(icon.index, icon.signal.name)
+                    if (!icon.signal || !icon.signal.name) continue
+                    this.icons.set(icon.index, util.duplicate(icon.signal))
                 }
             }
 
@@ -151,6 +221,23 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
                 this.m_nextEntityNumber =
                     data.entities.reduce((acc, e) => Math.max(acc, e.entity_number), 0) + 1
 
+                const unknownEntities = data.entities.filter(e => !FD.entities[e.name])
+                if (unknownEntities.length) {
+                    for (const e of unknownEntities) {
+                        this.m_unknownEntities.push({
+                            ...e,
+                            position: util.sumprod(e.position, offset),
+                        })
+                    }
+                    const names = [...new Set(unknownEntities.map(e => e.name))]
+                    this.importWarnings.push(
+                        `${unknownEntities.length} unknown entit${unknownEntities.length === 1 ? 'y' : 'ies'} ` +
+                            `(${names.join(', ')}) will not be shown but will be kept on export`
+                    )
+                    data.entities = data.entities.filter(e => !!FD.entities[e.name])
+                }
+                const knownEntityNumbers = new Set(data.entities.map(e => e.entity_number))
+
                 this.history.startTransaction()
 
                 if (pre_2_0) {
@@ -164,7 +251,10 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
                         delete e.neighbours
                     }
                 } else if (data.wires) {
-                    this.wireConnections.createBpConnections(data.wires)
+                    this.m_unknownWires = this.wireConnections.createBpConnections(
+                        data.wires,
+                        entityNumber => knownEntityNumbers.has(entityNumber)
+                    )
                     delete data.wires
                 }
 
@@ -173,7 +263,11 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
                         const direction = (e.direction || 0) * dirMult
                         let position = util.sumprod(e.position, offset)
                         // Approximate position of placeable_off_grid entities (i.e. landmines)
-                        if (FD.entities[e.name].flags.includes('placeable-off-grid')) {
+                        // rolling stock keeps its exact position (it must stay aligned with rails)
+                        if (
+                            FD.entities[e.name].flags.includes('placeable-off-grid') &&
+                            !isRollingStock(FD.entities[e.name].type)
+                        ) {
                             const e_size = getEntitySize(FD.entities[e.name])
                             const size = util.rotatePointBasedOnDir(
                                 [e_size.x / 2, e_size.y / 2],
@@ -351,7 +445,12 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
             }
 
             this.description = data.description
-            this.schedules = data.schedules
+            // frozen copy: schedules are read-only until editing is implemented
+            this.m_schedules =
+                data.schedules && deepFreeze(util.duplicate(data.schedules).map(migrateSchedule))
+            this.m_stockConnections = data.stock_connections
+            this.m_parameters = data.parameters
+            this.m_version = data.version
             this.absolute_snapping = data['absolute-snapping']
             this.snap_to_grid = data['snap-to-grid']
             this.position_relative_to_grid = data['position-relative-to-grid']
@@ -362,6 +461,26 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
         this.history.logging = G.debug
 
         return this
+    }
+
+    /** Train schedules of this blueprint (read-only) */
+    public get schedules(): readonly ISchedule[] {
+        return this.m_schedules || []
+    }
+
+    /** Rolling stock couplings of this blueprint (read-only) */
+    public get stockConnections(): readonly IStockConnection[] {
+        return this.m_stockConnections || []
+    }
+
+    /** Blueprint parameters (read-only) */
+    public get parameters(): readonly IBlueprintParameter[] {
+        return this.m_parameters || []
+    }
+
+    /** Entities that FBE doesn't know about (not rendered, kept on export) */
+    public get unknownEntities(): readonly Readonly<IEntity>[] {
+        return this.m_unknownEntities
     }
 
     public createEntity(rawData: IEntityData, connectPowerPole = false): Entity {
@@ -725,20 +844,20 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
                 (a, b) => getItemScore(b) - getItemScore(a)
             )
 
-            this.icons.set(1, iconPairs[0][0])
+            this.icons.set(1, { name: iconPairs[0][0] })
             if (
                 iconPairs[1] &&
                 getSize(iconPairs[1][0]) > 1 &&
                 getItemScore(iconPairs[1]) * 2.5 > getItemScore(iconPairs[0])
             ) {
-                this.icons.set(2, iconPairs[1][0])
+                this.icons.set(2, { name: iconPairs[1][0] })
             }
         } else if (!this.tiles.isEmpty()) {
             const iconPairs = getIconPairs(this.tiles.valuesArray(), Tile.getItemName).sort(
                 (a, b) => b[1] - a[1]
             )
 
-            this.icons.set(1, iconPairs[0][0])
+            this.icons.set(1, { name: iconPairs[0][0] })
         }
     }
 
@@ -746,8 +865,19 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
         if (!this.icons.size) {
             this.generateIcons()
         }
-        const entityInfo = this.entities.valuesArray().map(e => e.serialize())
-        const wires = this.wireConnections.serializeBpWires()
+        const entityInfo = [
+            ...this.entities.valuesArray().map(e => {
+                const out = e.serialize()
+                // 0 (north) is the default direction, don't write it
+                if (!out.direction) delete out.direction
+                return out
+            }),
+            ...this.m_unknownEntities.map(e => util.duplicate(e)),
+        ]
+        const wires = [
+            ...this.wireConnections.serializeBpWires(),
+            ...this.m_unknownWires.map(w => [...w] as BlueprintWire),
+        ]
         const center = this.getCenter()
         const firstRailPos = this.getFirstRailRelatedEntityPos()
 
@@ -771,33 +901,54 @@ class Blueprint extends EventEmitter<BlueprintEvents> {
             },
             name: tile.name,
         }))
-        const iconData = [...this.icons.entries()].map(([index, icon]) => {
-            const getItemTypeForBp = (name: string): SignalType => {
-                if (FD.signals[name]) return 'virtual'
-                if (FD.fluids[name]) return 'fluid'
-                if (FD.recipes[name]) return 'recipe'
-                if (FD.entities[name]) return 'entity'
-                return 'item'
-            }
+        // generated icons are item names (an item without `type`)
+        const iconData = [...this.icons.entries()].map(([index, signal]) => ({
+            signal: util.duplicate(signal),
+            index,
+        }))
+        // drop references to entities that were removed in the editor
+        const entityNumbers = new Set(entityInfo.map(e => e.entity_number))
+        const schedules = this.m_schedules
+            ?.map(s =>
+                s.locomotives.every(n => entityNumbers.has(n))
+                    ? s
+                    : { ...s, locomotives: s.locomotives.filter(n => entityNumbers.has(n)) }
+            )
+            .filter(s => s.locomotives.length !== 0)
+        const stockConnections = this.m_stockConnections
+            ?.filter(c => entityNumbers.has(c.stock))
+            .map(c => {
+                if (
+                    (c.front === undefined || entityNumbers.has(c.front)) &&
+                    (c.back === undefined || entityNumbers.has(c.back))
+                ) {
+                    return c
+                }
+                const out = { ...c }
+                if (!entityNumbers.has(c.front)) delete out.front
+                if (!entityNumbers.has(c.back)) delete out.back
+                return out
+            })
 
-            return {
-                signal: { type: getItemTypeForBp(icon), name: icon },
-                index,
-            }
-        })
+        const emptyToUndefined = <T>(arr?: readonly T[]): T[] =>
+            arr && arr.length ? util.duplicate(arr as T[]) : undefined
+
         return {
+            ...util.duplicate(this.m_unknownData),
             icons: iconData,
-            entities: this.entities.isEmpty() ? undefined : entityInfo,
+            entities: entityInfo.length === 0 ? undefined : entityInfo,
             tiles: this.tiles.isEmpty() ? undefined : tileInfo,
             item: 'blueprint',
-            version: getFactorioVersion(),
-            label: this.name,
+            version: Math.max(this.m_version || 0, getFactorioVersion()),
+            label: !this.m_hasLabel && this.name === 'Blueprint' ? undefined : this.name,
             description: this.description,
-            schedules: this.schedules,
+            schedules: emptyToUndefined(schedules),
+            stock_connections: emptyToUndefined(stockConnections),
+            parameters: emptyToUndefined(this.m_parameters),
             'absolute-snapping': this.absolute_snapping,
             'snap-to-grid': this.snap_to_grid,
             'position-relative-to-grid': this.position_relative_to_grid,
-            wires,
+            wires: wires.length === 0 ? undefined : wires,
         }
     }
 }
@@ -817,10 +968,19 @@ function getOffset(data?: Partial<IBlueprint>): IPoint {
 
     if (data.entities) {
         for (const entity of data.entities) {
-            if (FD.entities[entity.name].flags.includes('placeable-off-grid')) continue
+            const e = FD.entities[entity.name]
+            if (!e) continue
+            if (isRollingStock(e.type)) {
+                // rolling stock is off grid, but a train-only blueprint must still be centered
+                const dir = (Math.round((entity.orientation || 0) * 4) % 4) * 4
+                const size = getEntitySize(e, dir)
+                comp(entity.position.x, entity.position.y, size.x, size.y)
+                continue
+            }
+            if (e.flags.includes('placeable-off-grid')) continue
 
             const dirMult = data.version < getFactorioVersion(2, 0, 0) ? 2 : 1
-            const size = getEntitySize(FD.entities[entity.name], (entity.direction || 0) * dirMult)
+            const size = getEntitySize(e, (entity.direction || 0) * dirMult)
             comp(entity.position.x, entity.position.y, size.x, size.y)
         }
     } else if (data.tiles) {

@@ -1,5 +1,6 @@
 import { Buffer } from 'buffer'
 import Ajv, { ErrorObject, KeywordDefinition } from 'ajv'
+import type { DataValidationCxt } from 'ajv/dist/types'
 import pako from 'pako'
 import { IBlueprint, IBlueprintBook, IBlueprintBookEntry } from '../types'
 import FD from './factorioData'
@@ -32,45 +33,59 @@ class TrainBlueprintError {
     }
 }
 
+/**
+ * Names that are not present in the factorio data, collected during validation.
+ * Unknown names never fail validation (modded or newer blueprints must still load), they are only
+ * reported as a warning.
+ */
+const unknownNames = new Map<string, Set<string>>()
+
+/** Signal types whose names are not part of the exported factorio data */
+const UNCHECKED_SIGNAL_TYPES = new Set(['quality', 'space-location', 'asteroid-chunk'])
+
+const nameKeyword = (keyword: string, kind: string, isKnown: (name: string) => boolean) =>
+    ({
+        keyword,
+        validate: (data: string, ctx?: DataValidationCxt) => {
+            const parent = ctx?.parentData as { type?: string } | undefined
+            if (parent && UNCHECKED_SIGNAL_TYPES.has(parent.type)) return true
+            if (typeof data === 'string' && !isKnown(data)) {
+                if (!unknownNames.has(kind)) unknownNames.set(kind, new Set())
+                unknownNames.get(kind).add(data)
+            }
+            return true
+        },
+        errors: false,
+        schema: false,
+    }) satisfies KeywordDefinition
+
 const keywords: KeywordDefinition[] = [
-    {
-        keyword: 'entityName',
-        validate: (data: string) => !!FD.entities[data],
-        errors: false,
-        schema: false,
-    },
-    {
-        keyword: 'itemName',
-        validate: (data: string) => !!FD.items[data],
-        errors: false,
-        schema: false,
-    },
-    {
-        keyword: 'fluidName',
-        validate: (data: string) => !!FD.fluids[data],
-        errors: false,
-        schema: false,
-    },
-    {
-        keyword: 'recipeName',
-        validate: (data: string) => !!FD.recipes[data],
-        errors: false,
-        schema: false,
-    },
-    {
-        keyword: 'tileName',
-        validate: (data: string) => !!FD.tiles[data],
-        errors: false,
-        schema: false,
-    },
-    {
-        keyword: 'itemFluidSignalRecipeEntityName',
-        validate: (data: string) =>
-            !!FD.items[data] || !!FD.fluids[data] || !!FD.signals[data] || !!FD.recipes[data],
-        errors: false,
-        schema: false,
-    },
+    nameKeyword('entityName', 'entity', name => !!FD.entities[name]),
+    nameKeyword('itemName', 'item', name => !!FD.items[name]),
+    nameKeyword('fluidName', 'fluid', name => !!FD.fluids[name]),
+    nameKeyword('recipeName', 'recipe', name => !!FD.recipes[name]),
+    nameKeyword('tileName', 'tile', name => !!FD.tiles[name]),
+    nameKeyword(
+        'itemFluidSignalRecipeEntityName',
+        'signal',
+        name =>
+            !!FD.items[name] ||
+            !!FD.fluids[name] ||
+            !!FD.signals[name] ||
+            !!FD.recipes[name] ||
+            !!FD.entities[name]
+    ),
 ]
+
+function getUnknownNamesWarning(): string | undefined {
+    if (unknownNames.size === 0) return undefined
+    const parts = [...unknownNames].map(([kind, names]) => {
+        const list = [...names]
+        const shown = list.slice(0, 5).join(', ')
+        return `${kind}: ${shown}${list.length > 5 ? ` (+${list.length - 5} more)` : ''}`
+    })
+    return `Unknown names (mod or newer game version?) - ${parts.join('; ')}`
+}
 
 type StringData = { blueprint?: IBlueprint; blueprint_book?: IBlueprintBook }
 
@@ -137,9 +152,17 @@ function decode(str: string): Promise<Blueprint | Book> {
         }
     }).then(data => {
         console.log(data)
-        if (validate(data)) {
+        unknownNames.clear()
+        const valid = validate(data)
+        const unknownNamesWarning = getUnknownNamesWarning()
+        unknownNames.clear()
+        const withWarnings = <T extends Blueprint | Book>(bpOrBook: T): T => {
+            if (unknownNamesWarning) bpOrBook.importWarnings.unshift(unknownNamesWarning)
+            return bpOrBook
+        }
+        if (valid) {
             if (data.blueprint_book === undefined) {
-                return new Blueprint(data.blueprint)
+                return withWarnings(new Blueprint(data.blueprint))
             } else {
                 const hasBlueprint = (entries: IBlueprintBookEntry[] = []): boolean => {
                     for (const entry of entries) {
@@ -150,7 +173,7 @@ function decode(str: string): Promise<Blueprint | Book> {
                     return false
                 }
                 if (hasBlueprint(data.blueprint_book.blueprints)) {
-                    return new Book(data.blueprint_book)
+                    return withWarnings(new Book(data.blueprint_book))
                 } else {
                     throw new BookWithNoBlueprintsError()
                 }
@@ -239,7 +262,9 @@ function getBlueprintOrBookFromSource(source: string): Promise<Blueprint | Book>
                         .then(r => r.json())
                         .then(data => data.blueprintString.blueprintString)
                 case 'factoriobin':
-                    return fetchData(`https://factoriobin.com/${pathParts.join('/')}/blueprint.txt`).then(r => r.text())
+                    return fetchData(
+                        `https://factoriobin.com/${pathParts.join('/')}/blueprint.txt`
+                    ).then(r => r.text())
                 case 'docs':
                     return fetchData(
                         `https://docs.google.com/document/d/${pathParts[2]}/export?format=txt`

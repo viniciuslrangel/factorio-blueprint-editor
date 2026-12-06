@@ -220,8 +220,17 @@ export class WireConnections extends EventEmitter<WireConnectionsEvents> {
     }
 
     // post 2.0
-    public createBpConnections(wires: BlueprintWire[]): void {
+    /**
+     * Creates the connections for the given 2.0 wires.
+     * @returns the wires that could not be represented (unknown entity or wire connector id) so the
+     * caller can keep them verbatim
+     */
+    public createBpConnections(
+        wires: BlueprintWire[],
+        isKnownEntity: (entityNumber: number) => boolean = () => true
+    ): BlueprintWire[] {
         const connections = []
+        const unhandled: BlueprintWire[] = []
         const getColorAndSide = (id: defines.wire_connector_id): [string, number] => {
             switch (id) {
                 case FD.defines.wire_connector_id.circuit_red:
@@ -243,14 +252,20 @@ export class WireConnections extends EventEmitter<WireConnectionsEvents> {
                 case FD.defines.wire_connector_id.power_switch_right_copper:
                     return ['copper', 2]
                 default:
-                    throw new Error('Missing mapping!')
+                    return undefined
             }
         }
         for (const wire of wires) {
-            const [c0, s0] = getColorAndSide(wire[1])
-            const [c1, s1] = getColorAndSide(wire[3])
-            if (c0 !== c1) {
-                throw new Error('Wire color mismatch!')
+            const [c0, s0] = getColorAndSide(wire[1]) || []
+            const [c1, s1] = getColorAndSide(wire[3]) || []
+            if (
+                c0 === undefined ||
+                c0 !== c1 ||
+                !isKnownEntity(wire[0]) ||
+                !isKnownEntity(wire[2])
+            ) {
+                unhandled.push(wire)
+                continue
             }
             connections.push({
                 color: c0,
@@ -269,6 +284,7 @@ export class WireConnections extends EventEmitter<WireConnectionsEvents> {
         for (const conn of connections) {
             this.create(conn)
         }
+        return unhandled
     }
 
     // pre 2.0

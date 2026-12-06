@@ -14,13 +14,22 @@ export type NamedDirection8Way =
     | 'northwest'
 
 /** Interfaces and types for blueprint string JSON structure */
-export type SignalType = 'item' | 'virtual' | 'fluid' | 'recipe' | 'entity'
+export type SignalType =
+    | 'item'
+    | 'virtual'
+    | 'fluid'
+    | 'recipe'
+    | 'entity'
+    | 'space-location'
+    | 'asteroid-chunk'
+    | 'quality'
 
 export type WireColor = 'copper' | 'red' | 'green'
 
 export interface ISignal {
     name?: string
     type?: SignalType
+    quality?: string
 }
 
 /** If not specified, defaults to "<" */
@@ -263,8 +272,15 @@ export interface IEntity {
     always_on?: boolean
     /** only present if entity is locomotive, cargo_wagon or fluid_wagon */
     orientation?: number
-    /** only present if entity is cargo_wagon */
-    inventory?: InventoryWithFilters
+    /** only present if entity is cargo_wagon (2.0 writes null for other rolling stock) */
+    inventory?: InventoryWithFilters | null
+    /** only present if entity is rolling stock (2.0) */
+    enable_logistics_while_moving?: boolean
+    /** only present if entity is rolling stock (2.0) */
+    copy_color_from_train_stop?: boolean
+    /** train stop priority (2.0) */
+    priority?: number
+    player_description?: string
 
     /** only present if entity is power-switch */
     switch_state?: boolean
@@ -550,10 +566,7 @@ export interface IEntity {
     // tags: unknown
     // wires: unknown
     // burner_fuel_inventory: unknown
-    // player_description: unknown
-    // enable_logistics_while_moving: unknown
     // grid: unknown
-    // copy_color_from_train_stop: unknown
     // 'result-inventory': unknown
     // 'chunk-filter': unknown
     // trunk_inventory: unknown
@@ -571,7 +584,6 @@ export interface IEntity {
     // request_missing_construction_materials: unknown
     // automatic_targeting_parameters: unknown
     // label: unknown
-    // priority: unknown
     // valve_threshold_override: unknown
 }
 
@@ -582,29 +594,104 @@ export interface ITile {
 
 export type CompareType = 'and' | 'or'
 
+/**
+ * Wait / interrupt condition type. Known 2.0 values are listed, but any string is accepted so
+ * that newer (or pre 2.0 hyphenated) types still load.
+ */
 export type WaitConditionType =
     | 'time'
     | 'inactivity'
     | 'full'
     | 'empty'
-    | 'item-count'
-    | 'fluid-count'
+    | 'not_empty'
+    | 'item_count'
+    | 'fluid_count'
     | 'circuit'
-    | 'passenger-present'
-    | 'passenger-not-present'
+    | 'robots_inactive'
+    | 'passenger_present'
+    | 'passenger_not_present'
+    | 'fuel_item_count_all'
+    | 'fuel_item_count_any'
+    | 'fuel_full'
+    | 'destination_full_or_no_path'
+    | 'request_satisfied'
+    | 'request_not_satisfied'
+    | 'all_requests_satisfied'
+    | 'any_request_not_satisfied'
+    | 'any_request_zero'
+    | 'any_planet_import_zero'
+    | 'specific_destination_full'
+    | 'specific_destination_not_full'
+    | 'at_station'
+    | 'not_at_station'
+    | 'damage_taken'
+    | (string & {})
+
+/*
+ * Train schedule types. These are read-only on purpose: FBE can only view schedules for now, the
+ * data is kept verbatim (including unknown keys) and written back on export unchanged.
+ */
+
+export interface IWaitCondition {
+    readonly type: WaitConditionType
+    /** how this condition combines with the previous one, defaults to "or" in game */
+    readonly compare_type?: CompareType
+    readonly ticks?: number
+    readonly condition?: Readonly<ICondition>
+    /** specific_destination_full, specific_destination_not_full, at_station, not_at_station */
+    readonly station?: string
+    /** damage_taken */
+    readonly damage?: number
+}
+
+export interface IScheduleRecord {
+    readonly station?: string
+    /** temporary stop */
+    readonly rail?: Readonly<IPoint>
+    readonly rail_direction?: number
+    readonly temporary?: boolean
+    readonly created_by_interrupt?: boolean
+    readonly allows_unloading?: boolean
+    readonly wait_conditions?: readonly IWaitCondition[]
+}
+
+export interface IScheduleInterrupt {
+    readonly name?: string
+    readonly conditions?: readonly IWaitCondition[]
+    readonly targets?: readonly IScheduleRecord[]
+    readonly inside_interrupt?: boolean
+}
+
+export interface ITrainSchedule {
+    readonly records?: readonly IScheduleRecord[]
+    readonly interrupts?: readonly IScheduleInterrupt[]
+    /** train group (2.0) */
+    readonly group?: string
+}
 
 export interface ISchedule {
-    locomotives: number[]
-    schedule: {
-        station: string
-        wait_conditions: {
-            compare_type: CompareType
-            type: WaitConditionType
+    /** entity numbers of the locomotives this schedule belongs to */
+    readonly locomotives: readonly number[]
+    /** 2.0 format is an object, pre 2.0 it was the list of records */
+    readonly schedule: ITrainSchedule | readonly IScheduleRecord[]
+}
 
-            ticks?: number
-            condition?: ICondition
-        }[]
-    }[]
+export interface IStockConnection {
+    readonly stock: number
+    readonly front?: number
+    readonly back?: number
+}
+
+/** Blueprint parametrisation entry (2.0) */
+export interface IBlueprintParameter {
+    readonly type: 'id' | 'number' | (string & {})
+    readonly name?: string
+    readonly id?: string
+    readonly number?: string
+    readonly variable?: string
+    readonly formula?: string
+    readonly dependent?: boolean
+    readonly 'not-parametrised'?: boolean
 }
 
 export interface IIcon {
@@ -628,6 +715,10 @@ export interface IBlueprint {
 
     /** post 2.0 */
     wires?: BlueprintWire[]
+    /** post 2.0 - rolling stock couplings */
+    stock_connections?: IStockConnection[]
+    /** post 2.0 - parametrised blueprint */
+    parameters?: IBlueprintParameter[]
 }
 
 export type BlueprintWire = [

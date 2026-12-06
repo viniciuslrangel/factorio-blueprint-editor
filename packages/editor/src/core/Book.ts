@@ -9,14 +9,23 @@ class Book {
     private readonly label?: string
     private readonly description?: string
     private readonly icons?: IIcon[]
+    private readonly version?: number
+    /** Top level book keys that FBE doesn't know about, kept verbatim */
+    private readonly unknownData: Readonly<Record<string, unknown>> = {}
+    /** Non fatal problems found while importing (unknown names, ...) */
+    public readonly importWarnings: string[] = []
 
     public constructor(data: IBlueprintBook) {
         if (data) {
-            this._activeIndex = getFlattenedActiveIndex(data.blueprints, data.active_index)
+            this._activeIndex = getFlattenedActiveIndex(data.blueprints, data.active_index || 0)
             this.blueprints = data.blueprints || []
             this.label = data.label
             this.description = data.description
             this.icons = data.icons
+            this.version = data.version
+            this.unknownData = Object.fromEntries(
+                Object.entries(data).filter(([k]) => !KNOWN_BOOK_KEYS.has(k))
+            )
         } else {
             this._activeIndex = 0
             this.blueprints = []
@@ -60,16 +69,28 @@ class Book {
         const activeIndex = this.saveActiveBlueprint()
 
         return {
+            ...this.unknownData,
             blueprints: this.blueprints.map((v, index) => ({ ...v, index })),
             item: 'blueprint-book',
             active_index: activeIndex,
-            version: getFactorioVersion(),
+            version: Math.max(this.version || 0, getFactorioVersion()),
             label: this.label,
             description: this.description,
             icons: this.icons,
         }
     }
 }
+
+/** Top level book keys that are handled by the Book class */
+const KNOWN_BOOK_KEYS = new Set<string>([
+    'version',
+    'item',
+    'active_index',
+    'blueprints',
+    'label',
+    'description',
+    'icons',
+])
 
 function countNestedBlueprints(bps: IBlueprintBookEntry[] = [], includePlanners = false): number {
     return bps.reduce((count, { blueprint, blueprint_book }) => {
@@ -84,6 +105,7 @@ function countNestedBlueprints(bps: IBlueprintBookEntry[] = [], includePlanners 
 }
 
 function getFlattenedActiveIndex(bps: IBlueprintBookEntry[] = [], active_index: number): number {
+    if (!bps[active_index]) return 0
     {
         const { upgrade_planner, deconstruction_planner, blueprint_book } = bps[active_index]
 

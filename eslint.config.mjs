@@ -11,6 +11,18 @@ export default tseslint.config(
         },
     },
     {
+        // node script, the callbacks passed to page.evaluate run in the browser
+        files: ['packages/cli/**/*.mjs'],
+        languageOptions: {
+            globals: {
+                console: 'readonly',
+                process: 'readonly',
+                document: 'readonly',
+                navigator: 'readonly',
+            },
+        },
+    },
+    {
         ignores: [
             'packages/website/dist',
             'packages/editor/src/basis',

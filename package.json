@@ -2,11 +2,13 @@
     "private": true,
     "workspaces": [
         "packages/editor",
-        "packages/website"
+        "packages/website",
+        "packages/cli"
     ],
     "scripts": {
         "start:website": "npm --workspace=@fbe/website run start",
         "preview:website": "npm --workspace=@fbe/website run preview",
+        "render": "npm --workspace=@fbe/cli run render --",
         "start:exporter": "cd ./packages/exporter && cargo run --release",
         "build:website": "npm --workspace=@fbe/website run build",
         "type-check": "tsc",

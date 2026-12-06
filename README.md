@@ -25,6 +25,26 @@ Example blueprint book: https://fbe.teoxoy.com/?source=https://pastebin.com/Xp9u
 - oil outpost generator
 - customizable keybinds
 - "creative" entities
+- Factorio 2.0 blueprints: unknown/newer fields and entities never block loading and are kept on export
+- rolling stock (locomotives, cargo/fluid/artillery wagons) rendered at their orientation
+- read-only train schedule viewer (stations, wait conditions, interrupts): click a locomotive or wagon, or press `T`
+- command line rendering (see below)
+
+# Rendering from the command line
+
+`npm run render` renders a blueprint string to a PNG with a headless Chromium. It starts FBE by
+itself and serves the game data exported to `packages/exporter/data/output`, so nothing else has
+to be running (run the exporter first, see [CONTRIBUTING](./CONTRIBUTING.md)).
+
+```sh
+npm run render -- my-blueprint.txt -o my-blueprint.png
+# blueprint string from stdin, book index, train schedule screenshot and the re-exported string
+cat book.txt | npm run render -- - -i 2 -o out.png --schedule schedule.png --export roundtrip.txt
+```
+
+Chromium is looked up in `--chromium <path>`, `$FBE_CHROMIUM`, then the browsers installed by
+playwright (`npx playwright install chromium`). Use `--url` to render with an already running FBE
+and `--help` for all options.
 
 # Contributing
 

@@ -13,6 +13,7 @@ import {
 import util from '../common/util'
 import { IllegalFlipError } from '../containers/PaintContainer'
 import G from '../common/globals'
+import { isRollingStock } from './trainSchedule'
 import FD, {
     ColorWithAlpha,
     getCircuitConnector,
@@ -80,6 +81,20 @@ export class Entity extends EventEmitter<EntityEvents> {
         super()
         this.m_BP = blueprint
         this.m_rawEntity = rawEntity
+
+        // rolling stock is oriented with `orientation` (0..1), not `direction`
+        if (FD.entities[rawEntity.name] && isRollingStock(FD.entities[rawEntity.name].type)) {
+            if (rawEntity.orientation === undefined && rawEntity.direction) {
+                rawEntity.orientation = rawEntity.direction / 16
+            }
+            delete rawEntity.direction
+        }
+    }
+
+    /** Rolling stock orientation (0 = north, 0.25 = east, ...) */
+    public get orientation(): number | undefined {
+        if (!isRollingStock(this.type)) return undefined
+        return this.m_rawEntity.orientation || 0
     }
 
     public get rawEntity(): IEntity {
@@ -201,9 +216,22 @@ export class Entity extends EventEmitter<EntityEvents> {
         if (this.type === 'electric-pole') {
             return this.m_BP.wireConnections.getPowerPoleDirection(this.entityNumber)
         }
+        if (isRollingStock(this.type)) {
+            // rolling stock uses orientation, snap it to the closest 4 way direction
+            return (Math.round(this.orientation * 4) % 4) * 4
+        }
         return this.m_rawEntity.direction === undefined ? 0 : this.m_rawEntity.direction
     }
     public set direction(direction: number) {
+        if (isRollingStock(this.type)) {
+            const orientation = direction / 16
+            if (this.m_rawEntity.orientation === orientation) return
+            this.m_BP.history
+                .updateValue(this.m_rawEntity, 'orientation', orientation, 'Change direction')
+                .onDone(() => this.emit('direction'))
+                .commit()
+            return
+        }
         if (this.m_rawEntity.direction === direction) return
 
         this.m_BP.history

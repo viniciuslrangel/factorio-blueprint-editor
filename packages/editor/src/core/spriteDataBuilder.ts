@@ -65,6 +65,7 @@ import {
     HeatInterfacePrototype,
     HeatPipePrototype,
     InfinityCargoWagonPrototype,
+    RollingStockPrototype,
     InfinityContainerPrototype,
     InserterPrototype,
     LabPrototype,
@@ -128,6 +129,8 @@ interface IDrawData {
     operator: undefined | ComparatorString | ArithmeticOperation | SelectorCombinatorOperation
     trainStopColor: ColorWithAlpha
     modules: (string | undefined)[]
+    /** rolling stock orientation (0 = north, 0.25 = east, ...), falls back to dir / 16 */
+    orientation?: number
 }
 
 export interface ExtendedSpriteData extends SpriteData {
@@ -903,10 +906,109 @@ function draw_artillery_turret(
         return [...e.base_picture.layers, barrel, base]
     }
 }
+/** Minimal shape of a (layered) RotatedSprite as exported in data.json */
+interface RotatedSpriteLayer extends SpriteData {
+    direction_count?: number
+    back_equals_front?: boolean
+    line_length?: number
+    lines_per_file?: number
+    filenames?: readonly string[]
+    apply_runtime_tint?: boolean
+}
+interface RotatedSpriteLike extends RotatedSpriteLayer {
+    layers?: readonly RotatedSpriteLayer[]
+}
+
+function getRotatedLayers(graphics?: { rotated?: unknown }): readonly RotatedSpriteLayer[] {
+    const rotated = graphics?.rotated as RotatedSpriteLike | undefined
+    if (!rotated) return []
+    return rotated.layers || [rotated]
+}
+
+/** Picks the frame of a rotated sprite (1 frame per direction, spread over `filenames`) */
+function getRotatedFrame(layer: RotatedSpriteLayer, orientation: number): ExtendedSpriteData {
+    const count = layer.direction_count || 1
+    const steps = layer.back_equals_front ? count * 2 : count
+    const o = ((orientation % 1) + 1) % 1
+    const index = (Math.round(o * steps) % steps) % count
+    const lineLength = layer.line_length || count
+    const perFile = layer.filenames
+        ? lineLength * (layer.lines_per_file || Math.ceil(count / lineLength))
+        : count
+    const local = index % perFile
+    const width = layer.width || (Array.isArray(layer.size) ? layer.size[0] : layer.size)
+    const height = layer.height || (Array.isArray(layer.size) ? layer.size[1] : layer.size)
+    const frame: ExtendedSpriteData = {
+        ...layer,
+        filename: layer.filenames ? layer.filenames[Math.floor(index / perFile)] : layer.filename,
+        x: (layer.x || 0) + (local % lineLength) * width,
+        y: (layer.y || 0) + Math.floor(local / lineLength) * height,
+        width,
+        height,
+    }
+    delete (frame as RotatedSpriteLayer).filenames
+    return frame
+}
+
+function getRollingStockOrientation(data: IDrawData): number {
+    return data.orientation === undefined ? (data.dir || 0) / 16 : data.orientation
+}
+
+/** Draws rolling stock (wheels + body) at its orientation */
+function drawRollingStock(
+    e: RollingStockPrototype,
+    data: IDrawData,
+    extra: (orientation: number) => readonly ExtendedSpriteData[] = () => []
+): readonly ExtendedSpriteData[] {
+    const orientation = getRollingStockOrientation(data)
+    const angle = orientation * 2 * Math.PI
+    const forward: [number, number] = [Math.sin(angle), -Math.cos(angle)]
+    const out: ExtendedSpriteData[] = []
+
+    // wheels (bogies) at each joint
+    const jointDistance = (e.joint_distance || 4) / 2
+    for (const sign of [-1, 1]) {
+        for (const layer of getRotatedLayers(e.wheels)) {
+            const frame = getRotatedFrame(layer, orientation)
+            out.push(
+                addToShift(
+                    [forward[0] * jointDistance * sign, forward[1] * jointDistance * sign],
+                    frame
+                )
+            )
+        }
+    }
+
+    const color = data.trainStopColor || (e as { color?: ColorWithAlpha }).color
+    for (const layer of getRotatedLayers(e.pictures)) {
+        const frame = getRotatedFrame(layer, orientation)
+        if (layer.apply_runtime_tint && color) {
+            frame.tint = { ...color, a: 1 }
+        }
+        out.push(frame)
+    }
+
+    out.push(...extra(orientation))
+    return out
+}
+
 function draw_artillery_wagon(
     e: ArtilleryWagonPrototype
 ): (data: IDrawData) => readonly SpriteData[] {
-    throw new Error('Not implemented!')
+    return (data: IDrawData) =>
+        drawRollingStock(e, data, orientation => {
+            // the cannon sits along the train axis, its offset depends on how vertical the wagon is
+            const angle = orientation * 2 * Math.PI
+            const vertical = Math.abs(Math.cos(angle))
+            const shift =
+                (e.cannon_base_shift_when_vertical || 0) * vertical +
+                (e.cannon_base_shift_when_horizontal || 0) * (1 - vertical)
+            const offset: [number, number] = [Math.sin(angle) * -shift, Math.cos(angle) * shift]
+            return [
+                ...getRotatedLayers(e.cannon_base_pictures),
+                ...getRotatedLayers(e.cannon_barrel_pictures),
+            ].map(l => addToShift(offset, getRotatedFrame(l, orientation)))
+        })
 }
 function draw_assembling_machine(
     e: AssemblingMachinePrototype
@@ -1038,7 +1140,7 @@ function draw_cargo_landing_pad(
     throw new Error('Not implemented!')
 }
 function draw_cargo_wagon(e: CargoWagonPrototype): (data: IDrawData) => readonly SpriteData[] {
-    throw new Error('Not implemented!')
+    return (data: IDrawData) => drawRollingStock(e, data)
 }
 function draw_constant_combinator(
     e: ConstantCombinatorPrototype
@@ -1160,7 +1262,7 @@ function draw_fluid_turret(e: FluidTurretPrototype): (data: IDrawData) => readon
     ]
 }
 function draw_fluid_wagon(e: FluidWagonPrototype): (data: IDrawData) => readonly SpriteData[] {
-    throw new Error('Not implemented!')
+    return (data: IDrawData) => drawRollingStock(e, data)
 }
 function draw_furnace(e: FurnacePrototype): (data: IDrawData) => readonly SpriteData[] {
     return () => e.graphics_set.animation.layers
@@ -1293,7 +1395,7 @@ function draw_heat_pipe(e: HeatPipePrototype): (data: IDrawData) => readonly Spr
 function draw_infinity_cargo_wagon(
     e: InfinityCargoWagonPrototype
 ): (data: IDrawData) => readonly SpriteData[] {
-    throw new Error('Not implemented!')
+    return (data: IDrawData) => drawRollingStock(e, data)
 }
 function draw_infinity_container(
     e: InfinityContainerPrototype
@@ -1563,7 +1665,7 @@ function draw_loader(e: LoaderPrototype): (data: IDrawData) => readonly SpriteDa
     }
 }
 function draw_locomotive(e: LocomotivePrototype): (data: IDrawData) => readonly SpriteData[] {
-    throw new Error('Not implemented!')
+    return (data: IDrawData) => drawRollingStock(e, data)
 }
 function draw_logistic_container(
     e: LogisticContainerPrototype

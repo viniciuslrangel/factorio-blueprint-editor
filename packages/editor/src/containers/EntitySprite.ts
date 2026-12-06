@@ -28,6 +28,7 @@ interface IEntityData {
     assemblerHasFluidOutputs?: boolean
     trainStopColor?: ColorWithAlpha
     modules?: string[]
+    orientation?: number
 }
 
 export class EntitySprite extends Sprite {
@@ -128,6 +129,7 @@ export class EntitySprite extends Sprite {
             assemblerHasFluidOutputs: entity.assemblerHasFluidOutputs,
             trainStopColor: entity.trainStopColor,
             modules: entity.modules,
+            orientation: entity.orientation,
         })
 
         // TODO: maybe move the __zIndex logic to spriteDataBuilder

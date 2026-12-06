@@ -6,6 +6,10 @@ import { EntityInfoPanel } from './EntityInfoPanel'
 import { InventoryDialog } from './InventoryDialog'
 import { WiresPanel } from './WiresPanel'
 import { createEditor } from './editors/factory'
+import { ScheduleViewer } from './ScheduleViewer'
+import { Dialog } from './controls/Dialog'
+import { isRollingStock } from '../core/trainSchedule'
+import G from '../common/globals'
 
 export class UIContainer extends Container {
     private debugContainer: DebugContainer
@@ -48,10 +52,29 @@ export class UIContainer extends Container {
     }
 
     public createEditor(entity: Entity): void {
+        if (isRollingStock(entity.type)) {
+            this.openScheduleViewer(entity)
+            return
+        }
         const editor = createEditor(entity)
         if (editor) {
             this.dialogsContainer.addChild(editor)
         }
+    }
+
+    /**
+     * Opens the read-only train schedule viewer.
+     * @param entity - rolling stock to show the schedule of, otherwise the first schedule is shown
+     */
+    public openScheduleViewer(entity?: Entity): void {
+        const bp = entity ? entity.Blueprint : G.bp
+        if (!bp) return
+        const { index, message } = ScheduleViewer.forEntity(bp, entity?.entityNumber)
+        const open = (i: number, msg?: string): void => {
+            Dialog.closeAll()
+            this.dialogsContainer.addChild(new ScheduleViewer(bp, i, open, msg))
+        }
+        open(index, message)
     }
 
     public createInventory(

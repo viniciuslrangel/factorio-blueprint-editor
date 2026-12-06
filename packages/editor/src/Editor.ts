@@ -298,6 +298,17 @@ export class Editor {
                     },
                 },
             },
+            openTrainSchedules: {
+                trigger: {
+                    code: 'KeyT',
+                },
+                callbacks: {
+                    onPress: () => {
+                        G.UI.openScheduleViewer()
+                        return true
+                    },
+                },
+            },
             closeWindow: {
                 trigger: {
                     code: 'Escape',

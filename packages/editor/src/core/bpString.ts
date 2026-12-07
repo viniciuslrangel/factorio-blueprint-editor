@@ -7,6 +7,7 @@ import FD from './factorioData'
 import blueprintSchema from './blueprintSchema.json'
 import { Blueprint } from './Blueprint'
 import { Book } from './Book'
+import { publicPath } from '../common/publicPath'
 
 class CorruptedBlueprintStringError {
     public error: unknown
@@ -228,7 +229,7 @@ function getBlueprintOrBookFromSource(source: string): Promise<Blueprint | Book>
             const pathParts = url.pathname.slice(1).split('/')
 
             const fetchData = (url: string): Promise<Response> =>
-                fetch(`/corsproxy?url=${encodeURIComponent(url)}`).then(response => {
+                fetch(`${publicPath('corsproxy')}?url=${encodeURIComponent(url)}`).then(response => {
                     if (response.ok) return response
                     throw new Error('Network response was not ok.')
                 })

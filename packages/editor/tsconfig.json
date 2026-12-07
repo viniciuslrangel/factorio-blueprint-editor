@@ -2,7 +2,7 @@
     "extends": "../../tsconfig.json",
     "compilerOptions": {
         "lib": ["ESNext", "DOM", "DOM.Iterable"],
-        "types": ["typed-factorio/prototype"]
+        "types": ["vite/client", "typed-factorio/prototype"]
     },
     "include": ["src/**/*.ts", "src/**/*.json"]
 }

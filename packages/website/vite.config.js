@@ -22,7 +22,9 @@ export default defineConfig(({ command, mode }) => {
             rewrite: path => path.replace(/^\/data/, ''),
         }
     }
+    const base = process.env.VITE_BASE || '/'
     return {
+        base,
         build: { sourcemap: true },
         preview: { port: 8080 },
         server: {

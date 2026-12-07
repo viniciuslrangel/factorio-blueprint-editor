@@ -3,6 +3,7 @@ import { Blueprint } from '../core/Blueprint'
 import { UIContainer } from '../UI/UIContainer'
 import { BlueprintContainer } from '../containers/BlueprintContainer'
 import { ActionRegistry } from '../actions'
+import { publicPath } from './publicPath'
 
 const debug = false
 
@@ -57,7 +58,7 @@ function getBT(path: string): Promise<Texture> {
 }
 
 function getTexture(path: string, x = 0, y = 0, w = 0, h = 0): Texture {
-    const key = `/data/${path.replace('.png', '.basis')}`
+    const key = publicPath(`data/${path.replace('.png', '.basis')}`)
     const KK = `${key}-${x}-${y}-${w}-${h}`
     let t = textureCache.get(KK)
     if (t) return t
